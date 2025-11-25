@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Cropping and Editing Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono&family=Playfair+Display:wght@700&family=Lobster&family=Pacifico&family=Dancing+Script&family=Bebas+Neue&family=Uncial+Antiqua&family=MedievalSharp&family=Cinzel+Decorative&family=Metal+Mania&family=Bungee+Spice&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-playfair { font-family: 'Playfair Display', serif; }
+        .font-lobster { font-family: 'Lobster', cursive; }
+        .font-pacifico { font-family: 'Pacifico', cursive; }
+        .font-roboto-mono { font-family: 'Roboto Mono', monospace; }
+        .font-dancing-script { font-family: 'Dancing Script', cursive; }
+        .font-bebas-neue { font-family: 'Bebas Neue', cursive; }
+        .font-uncial-antiqua { font-family: 'Uncial Antiqua', cursive; }
+        .font-medievalsharp { font-family: 'MedievalSharp', cursive; }
+        .font-cinzel-decorative { font-family: 'Cinzel Decorative', serif; }
+        .font-metal-mania { font-family: 'Metal Mania', cursive; }
+        .font-bungee-spice { font-family: 'Bungee Spice', cursive; }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: auto;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        /* Simple styling for the color input */
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 0.375rem; /* rounded-md */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-5xl bg-white rounded-xl shadow-2xl p-6 md:p-8 space-y-6">
+        <header class="text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Mack's Image Editor</h1>
+            <p class="text-gray-500 mt-2">Crop your image and add text with ease.</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="space-y-6">
+                <div>
+                    <h2 class="text-lg font-semibold mb-3 border-b pb-2">1. Upload Image</h2>
+                    <label for="image-loader" class="w-full cursor-pointer bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg inline-block text-center transition duration-300">
+                        Select Main Image
+                    </label>
+                    <input type="file" id="image-loader" class="hidden" accept="image/*">
+                    <p id="file-name" class="text-sm text-gray-500 mt-2 truncate">No file selected.</p>
+                </div>
+
+                <div>
+                    <h2 class="text-lg font-semibold mb-3 border-b pb-2">2. Crop Image</h2>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="crop-rect-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Crop Rectangle</button>
+                        <button id="crop-circle-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Crop Circle</button>
+                    </div>
+                     <button id="reset-btn" class="w-full mt-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Reset Image</button>
+                </div>
+                
+                <div>
+                    <h2 class="text-lg font-semibold mb-3 border-b pb-2">3. Add Overlay Image</h2>
+                    <label for="overlay-loader" class="w-full cursor-pointer bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg inline-block text-center transition duration-300">
+                        Select Overlay Image
+                    </label>
+                    <input type="file" id="overlay-loader" class="hidden" accept="image/*">
+                    <p id="overlay-file-name" class="text-sm text-gray-500 mt-2 truncate">No overlay selected.</p>
+                </div>
+
+                <!-- 4. Tools -->
+                <div>
+                    <h2 class="text-lg font-semibold mb-3 border-b pb-2">4. Tools</h2>
+                    <div class="grid grid-cols-3 gap-2 mb-4">
+                        <button id="tool-select" class="bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg transition duration-300">Select</button>
+                        <button id="tool-erase" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition duration-300">Erase</button>
+                        <button id="tool-stamp" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition duration-300">Stamp</button>
+                    </div>
+                    <!-- Tool Options -->
+                    <div class="space-y-2">
+                        <!-- Select Options -->
+                        <div id="tool-options-select">
+                            <p class="text-sm text-gray-500">Select/Move/Crop tool is active.</p>
+                        </div>
+                        <!-- Erase Options -->
+                        <div id="tool-options-erase" class="hidden space-y-2">
+                            <label for="eraser-size" class="block text-sm font-medium text-gray-700">Eraser Size: <span id="eraser-size-value">10</span></label>
+                            <input type="range" id="eraser-size" min="2" max="100" value="10" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <!-- Stamp Options -->
+                        <div id="tool-options-stamp" class="hidden space-y-2">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="stamp-color" class="block text-sm font-medium text-gray-700">Stamp Color</label>
+                                    <input type="color" id="stamp-color" value="#FF0000" class="mt-1 w-full h-10 p-1 border border-gray-300 rounded-lg cursor-pointer">
+                                </div>
+                                <div>
+                                    <label for="stamp-shape" class="block text-sm font-medium text-gray-700">Stamp Shape</label>
+                                    <select id="stamp-shape" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                                        <option value="block">Solid Block</option>
+                                        <option value="star">Star</option>
+                                        <option value="pentagram">Pentagram (Upside-down Star)</option>
+                                        <option value="plus-sign">Plus Sign</option>
+                                        <option value="latin-cross">Christian Cross</option>
+                                        <option value="diamond">Diamond</option>
+                                        <option value="heart">Heart</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="pt-2">
+                                <label for="shape-size" class="block text-sm font-medium text-gray-700">Shape Size: <span id="shape-size-value">30</span></label>
+                                <input type="range" id="shape-size" min="5" max="200" value="30" class="mt-1 w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="space-y-4">
+                    <h2 class="text-lg font-semibold mb-3 border-b pb-2">5. Edit Text</h2>
+                    <div class="p-3 border rounded-lg">
+                        <label class="font-semibold text-gray-600">Text Line 1</label>
+                        <input type="text" id="text-input-1" placeholder="First line of text" class="mt-2 w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                        <div class="grid grid-cols-3 gap-4 mt-2">
+                            <div>
+                                <label for="font-select-1" class="block text-sm font-medium text-gray-700">Font</label>
+                                <select id="font-select-1" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                                    <option value="Inter" class="font-sans">Inter</option>
+                                    <option value="Playfair Display" class="font-playfair">Playfair Display</option>
+                                    <option value="Lobster" class="font-lobster">Lobster</option>
+                                    <option value="Pacifico" class="font-pacifico">Pacifico</option>
+                                    <option value="Roboto Mono" class="font-roboto-mono">Roboto Mono</option>
+                                    <option value="Dancing Script" class="font-dancing-script">Dancing Script</option>
+                                    <option value="Bebas Neue" class="font-bebas-neue">Bebas Neue</option>
+                                    <option value="Uncial Antiqua" class="font-uncial-antiqua">Uncial Antiqua</option>
+                                    <option value="MedievalSharp" class="font-medievalsharp">MedievalSharp</option>
+                                    <option value="Cinzel Decorative" class="font-cinzel-decorative">Cinzel Decorative</option>
+                                    <option value="Metal Mania" class="font-metal-mania">Metal Mania</option>
+                                    <option value="Bungee Spice" class="font-bungee-spice">Bungee Spice</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="font-size-input-1" class="block text-sm font-medium text-gray-700">Size</label>
+                                <input type="number" id="font-size-input-1" value="30" min="10" max="200" class="mt-1 w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                            </div>
+                            <div>
+                                <label for="color-input-1" class="block text-sm font-medium text-gray-700">Color</label>
+                                <input type="color" id="color-input-1" value="#FFFFFF" class="mt-1 w-full h-10 p-1 border border-gray-300 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 border rounded-lg">
+                        <label class="font-semibold text-gray-600">Text Line 2</label>
+                        <input type="text" id="text-input-2" placeholder="Second line of text" class="mt-2 w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                        <div class="grid grid-cols-3 gap-4 mt-2">
+                            <div>
+                                <label for="font-select-2" class="block text-sm font-medium text-gray-700">Font</label>
+                                <select id="font-select-2" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                                    <option value="Inter" class="font-sans">Inter</option>
+                                    <option value="Playfair Display" class="font-playfair">Playfair Display</option>
+                                    <option value="Lobster" class="font-lobster">Lobster</option>
+                                    <option value="Pacifico" class="font-pacifico">Pacifico</option>
+                                    <option value="Roboto Mono" class="font-roboto-mono">Roboto Mono</option>
+                                    <option value="Dancing Script" class="font-dancing-script">Dancing Script</option>
+                                    <option value="Bebas Neue" class="font-bebas-neue">Bebas Neue</option>
+                                    <option value="Uncial Antiqua" class="font-uncial-antiqua">Uncial Antiqua</option>
+                                    <option value="MedievalSharp" class="font-medievalsharp">MedievalSharp</option>
+                                    <option value="Cinzel Decorative" class="font-cinzel-decorative">Cinzel Decorative</option>
+                                    <option value="Metal Mania" class="font-metal-mania">Metal Mania</option>
+                                    <option value="Bungee Spice" class="font-bungee-spice">Bungee Spice</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="font-size-input-2" class="block text-sm font-medium text-gray-700">Size</label>
+                                <input type="number" id="font-size-input-2" value="30" min="10" max="200" class="mt-1 w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                            </div>
+                             <div>
+                                <label for="color-input-2" class="block text-sm font-medium text-gray-700">Color</label>
+                                <input type="color" id="color-input-2" value="#FFFFFF" class="mt-1 w-full h-10 p-1 border border-gray-300 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 border rounded-lg">
+                        <label class="font-semibold text-gray-600">Text Line 3</label>
+                        <input type="text" id="text-input-3" placeholder="Third line of text" class="mt-2 w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                        <div class="grid grid-cols-3 gap-4 mt-2">
+                            <div>
+                                <label for="font-select-3" class="block text-sm font-medium text-gray-700">Font</label>
+                                <select id="font-select-3" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                                    <option value="Inter" class="font-sans">Inter</option>
+                                    <option value="Playfair Display" class="font-playfair">Playfair Display</option>
+                                    <option value="Lobster" class="font-lobster">Lobster</option>
+                                    <option value="Pacifico" class="font-pacifico">Pacifico</option>
+                                    <option value="Roboto Mono" class="font-roboto-mono">Roboto Mono</option>
+                                    <option value="Dancing Script" class="font-dancing-script">Dancing Script</option>
+                                    <option value="Bebas Neue" class="font-bebas-neue">Bebas Neue</option>
+                                    <option value="Uncial Antiqua" class="font-uncial-antiqua">Uncial Antiqua</option>
+                                    <option value="MedievalSharp" class="font-medievalsharp">MedievalSharp</option>
+                                    <option value="Cinzel Decorative" class="font-cinzel-decorative">Cinzel Decorative</option>
+                                    <option value="Metal Mania" class="font-metal-mania">Metal Mania</option>
+                                    <option value="Bungee Spice" class="font-bungee-spice">Bungee Spice</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="font-size-input-3" class="block text-sm font-medium text-gray-700">Size</label>
+                                <input type="number" id="font-size-input-3" value="30" min="10" max="200" class="mt-1 w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                            </div>
+                            <div>
+                                <label for="color-input-3" class="block text-sm font-medium text-gray-700">Color</label>
+                                <input type="color" id="color-input-3" value="#FFFFFF" class="mt-1 w-full h-10 p-1 border border-gray-300 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-lg font-semibold mb-3 border-b pb-2">6. Download</h2>
+                    <button id="download-btn" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Download Image
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-center bg-gray-200 rounded-lg p-4 min-h-[300px] md:min-h-[600px]">
+                <div id="canvas-container">
+                    <canvas id="canvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Element References ---
+        const imageLoader = document.getElementById('image-loader');
+        const overlayLoader = document.getElementById('overlay-loader');
+        const fileNameDisplay = document.getElementById('file-name');
+        const overlayFileNameDisplay = document.getElementById('overlay-file-name');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const cropRectBtn = document.getElementById('crop-rect-btn');
+        const cropCircleBtn = document.getElementById('crop-circle-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        
+        // Tool Elements
+        const toolSelectBtn = document.getElementById('tool-select');
+        const toolEraseBtn = document.getElementById('tool-erase');
+        const toolStampBtn = document.getElementById('tool-stamp');
+        const toolOptionsSelect = document.getElementById('tool-options-select');
+        const toolOptionsErase = document.getElementById('tool-options-erase');
+        const toolOptionsStamp = document.getElementById('tool-options-stamp');
+        const eraserSizeSlider = document.getElementById('eraser-size');
+        const eraserSizeValue = document.getElementById('eraser-size-value');
+        const stampColorPicker = document.getElementById('stamp-color');
+        const stampShapeSelect = document.getElementById('stamp-shape');
+        const stampSizeSlider = document.getElementById('shape-size');
+        const stampSizeValue = document.getElementById('shape-size-value');
+
+
+        // --- State Variables ---
+        let originalImage = new Image();
+        let currentImage = new Image();
+        let overlayImage = {
+            img: null,
+            x: 20,
+            y: 20,
+            width: 100,
+            height: 100,
+            dragging: false,
+            offsetX: 0,
+            offsetY: 0
+        };
+        let isDragging = false;
+        let isCropping = false;
+        let cropStart = { x: 0, y: 0 };
+        let cropEnd = { x: 0, y: 0 };
+        let cropRect = null;
+        
+        let activeTool = 'select'; // 'select', 'erase', 'stamp'
+        let isErasing = false;
+        let eraserSize = 10;
+        let stampOptions = {
+            color: '#FF0000',
+            size: 30,
+            shape: 'block'
+        };
+
+        let texts = [
+            { text: '', x: 50, y: 50, dragging: false, offsetX: 0, offsetY: 0, font: 'Inter', size: 30, color: '#FFFFFF' },
+            { text: '', x: 50, y: 100, dragging: false, offsetX: 0, offsetY: 0, font: 'Inter', size: 30, color: '#FFFFFF' },
+            { text: '', x: 50, y: 150, dragging: false, offsetX: 0, offsetY: 0, font: 'Inter', size: 30, color: '#FFFFFF' },
+        ];
+        let activeTextIndex = -1;
+
+        // --- Event Listeners ---
+        imageLoader.addEventListener('change', handleImageUpload);
+        overlayLoader.addEventListener('change', handleOverlayUpload);
+        canvas.addEventListener('mousedown', handleMouseDown);
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('mouseout', handleMouseUp);
+        cropRectBtn.addEventListener('click', () => cropImage('rect'));
+        cropCircleBtn.addEventListener('click', () => cropImage('circle'));
+        resetBtn.addEventListener('click', resetImage);
+        downloadBtn.addEventListener('click', downloadImage);
+        
+        // Tool Listeners
+        toolSelectBtn.addEventListener('click', () => setActiveTool('select'));
+        toolEraseBtn.addEventListener('click', () => setActiveTool('erase'));
+        toolStampBtn.addEventListener('click', () => setActiveTool('stamp'));
+
+        eraserSizeSlider.addEventListener('input', (e) => {
+            eraserSize = parseInt(e.target.value, 10);
+            eraserSizeValue.textContent = eraserSize;
+        });
+        stampColorPicker.addEventListener('input', (e) => { stampOptions.color = e.target.value; });
+        stampShapeSelect.addEventListener('change', (e) => { stampOptions.shape = e.target.value; });
+        stampSizeSlider.addEventListener('input', (e) => {
+            stampOptions.size = parseInt(e.target.value, 10);
+            stampSizeValue.textContent = stampOptions.size;
+        });
+
+        texts.forEach((textObj, index) => {
+            const i = index + 1;
+            const textInput = document.getElementById(`text-input-${i}`);
+            const fontSelect = document.getElementById(`font-select-${i}`);
+            const fontSizeInput = document.getElementById(`font-size-input-${i}`);
+            const colorInput = document.getElementById(`color-input-${i}`);
+
+            textInput.addEventListener('input', (e) => { texts[index].text = e.target.value; redrawCanvas(); });
+            fontSelect.addEventListener('change', (e) => { texts[index].font = e.target.value; redrawCanvas(); });
+            fontSizeInput.addEventListener('input', (e) => { texts[index].size = parseInt(e.target.value, 10); redrawCanvas(); });
+            colorInput.addEventListener('input', (e) => { texts[index].color = e.target.value; redrawCanvas(); });
+        });
+        
+        // --- Functions ---
+
+        function setActiveTool(tool) {
+            activeTool = tool;
+            
+            // Update button styles
+            toolSelectBtn.classList.toggle('bg-blue-500', tool === 'select');
+            toolSelectBtn.classList.toggle('text-white', tool === 'select');
+            toolSelectBtn.classList.toggle('bg-gray-200', tool !== 'select');
+            toolSelectBtn.classList.toggle('text-gray-800', tool !== 'select');
+
+            toolEraseBtn.classList.toggle('bg-blue-500', tool === 'erase');
+            toolEraseBtn.classList.toggle('text-white', tool === 'erase');
+            toolEraseBtn.classList.toggle('bg-gray-200', tool !== 'erase');
+            toolEraseBtn.classList.toggle('text-gray-800', tool !== 'erase');
+            
+            toolStampBtn.classList.toggle('bg-blue-500', tool === 'stamp');
+            toolStampBtn.classList.toggle('text-white', tool === 'stamp');
+            toolStampBtn.classList.toggle('bg-gray-200', tool !== 'stamp');
+            toolStampBtn.classList.toggle('text-gray-800', tool !== 'stamp');
+
+            // Show/hide options
+            toolOptionsSelect.classList.toggle('hidden', tool !== 'select');
+            toolOptionsErase.classList.toggle('hidden', tool !== 'erase');
+            toolOptionsStamp.classList.toggle('hidden', tool !== 'stamp');
+
+            // Update cursor
+            if (tool === 'erase') {
+                canvas.style.cursor = 'cell'; // A simple block cursor for erasing
+            } else if (tool === 'stamp') {
+                canvas.style.cursor = 'crosshair';
+            } else {
+                canvas.style.cursor = 'crosshair'; // Default for select/crop
+            }
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            fileNameDisplay.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                originalImage.src = event.target.result;
+                originalImage.onload = () => {
+                    currentImage.src = originalImage.src; 
+                    currentImage.onload = () => { resetCanvasToImage(currentImage); enableControls(); };
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function handleOverlayUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            overlayFileNameDisplay.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                overlayImage.img = new Image();
+                overlayImage.img.src = event.target.result;
+                overlayImage.img.onload = () => {
+                    // Resize overlay to a sensible default if it's too big
+                    const MAX_OVERLAY_WIDTH = canvas.width / 4;
+                    if (overlayImage.img.width > MAX_OVERLAY_WIDTH) {
+                        const scale = MAX_OVERLAY_WIDTH / overlayImage.img.width;
+                        overlayImage.width = MAX_OVERLAY_WIDTH;
+                        overlayImage.height = overlayImage.img.height * scale;
+                    } else {
+                        overlayImage.width = overlayImage.img.width;
+                        overlayImage.height = overlayImage.img.height;
+                    }
+                    redrawCanvas();
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetImage() {
+            if (!originalImage.src) return;
+            cropRect = null;
+            currentImage.src = originalImage.src;
+            currentImage.onload = () => resetCanvasToImage(currentImage);
+        }
+        
+        function resetCanvasToImage(img) {
+            const container = document.getElementById('canvas-container');
+            const maxWidth = container.clientWidth;
+            const scale = maxWidth / img.width;
+            canvas.width = maxWidth;
+            canvas.height = img.height * scale;
+            redrawCanvas();
+        }
+
+        function enableControls() {
+            [cropRectBtn, cropCircleBtn, resetBtn, downloadBtn].forEach(btn => btn.disabled = false);
+        }
+
+        function redrawCanvas() {
+            if (!currentImage.src) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+            
+            if (overlayImage.img) {
+                ctx.drawImage(overlayImage.img, overlayImage.x, overlayImage.y, overlayImage.width, overlayImage.height);
+            }
+
+            drawText();
+            if (isCropping || cropRect) {
+                drawCropSelection();
+            }
+        }
+
+        function drawText() {
+            texts.forEach(textObj => {
+                if (textObj.text) {
+                    ctx.font = `${textObj.size}px "${textObj.font}"`;
+                    ctx.fillStyle = textObj.color;
+                    ctx.strokeStyle = 'black';
+                    ctx.lineWidth = 2;
+                    ctx.strokeText(textObj.text, textObj.x, textObj.y);
+                    ctx.fillText(textObj.text, textObj.x, textObj.y);
+                }
+            });
+        }
+
+        function drawCropSelection() {
+            const rect = isCropping ? getCropRect() : cropRect;
+            if (!rect) return;
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.fillStyle = 'white';
+            ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+        }
+        
+        function getCropRect() {
+            const x = Math.min(cropStart.x, cropEnd.x);
+            const y = Math.min(cropStart.y, cropEnd.y);
+            const width = Math.abs(cropStart.x - cropEnd.x);
+            const height = Math.abs(cropStart.y - cropEnd.y);
+            return { x, y, width, height };
+        }
+
+        function handleMouseDown(e) {
+            const { x, y } = getCanvasCoords(e);
+            
+            if (activeTool === 'erase') {
+                isErasing = true;
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = eraserSize * 2;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                // Draw first dot
+                ctx.arc(x, y, eraserSize, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath(); // begin new path for move
+                ctx.moveTo(x, y);
+                return;
+            }
+            
+            if (activeTool === 'stamp') {
+                ctx.save();
+                ctx.fillStyle = stampOptions.color;
+                
+                // Center the shape on the click coordinates (x, y)
+                const sX = x;
+                const sY = y;
+                const sSize = stampOptions.size;
+
+                switch (stampOptions.shape) {
+                    case 'block':
+                        ctx.fillRect(sX - sSize / 2, sY - sSize / 2, sSize, sSize);
+                        break;
+                    case 'star':
+                        drawStar(ctx, sX, sY, sSize / 2, sSize / 5, 5); // Using size as outer radius
+                        break;
+                    case 'pentagram':
+                        drawPentagram(ctx, sX, sY, sSize / 2, sSize / 5, 5);
+                        break;
+                    case 'plus-sign':
+                        drawPlusSign(ctx, sX, sY, sSize);
+                        break;
+                    case 'latin-cross':
+                        drawLatinCross(ctx, sX, sY, sSize);
+                        break;
+                    case 'diamond':
+                        drawDiamond(ctx, sX, sY, sSize);
+                        break;
+                    case 'heart':
+                        drawHeart(ctx, sX, sY, sSize);
+                        break;
+                }
+
+                ctx.restore();
+                currentImage.src = canvas.toDataURL();
+                currentImage.onload = () => { redrawCanvas(); };
+                return;
+            }
+
+            if (activeTool === 'select') {
+                // Check for overlay image drag first (it's on top)
+                if (overlayImage.img && x >= overlayImage.x && x <= overlayImage.x + overlayImage.width && y >= overlayImage.y && y <= overlayImage.y + overlayImage.height) {
+                    overlayImage.dragging = true;
+                    overlayImage.offsetX = x - overlayImage.x;
+                    overlayImage.offsetY = y - overlayImage.y;
+                    isDragging = true;
+                    canvas.style.cursor = 'move';
+                    return;
+                }
+
+                // Check for text drag
+                activeTextIndex = -1;
+                for (let i = texts.length - 1; i >= 0; i--) {
+                    const textObj = texts[i];
+                    if (textObj.text) {
+                        ctx.font = `${textObj.size}px "${textObj.font}"`;
+                        const textWidth = ctx.measureText(textObj.text).width;
+                        const fontSize = textObj.size;
+                        if (x >= textObj.x && x <= textObj.x + textWidth && y >= textObj.y - fontSize && y <= textObj.y) {
+                            activeTextIndex = i;
+                            textObj.dragging = true;
+                            textObj.offsetX = x - textObj.x;
+                            textObj.offsetY = y - textObj.y;
+                            isDragging = true;
+                            canvas.style.cursor = 'move';
+                            return;
+                        }
+                    }
+                }
+                
+                // If nothing else, start cropping
+                cropRect = null;
+                isCropping = true;
+                cropStart = { x, y };
+                cropEnd = { x, y };
+                canvas.style.cursor = 'crosshair';
+            }
+        }
+
+        function handleMouseMove(e) {
+            const { x, y } = getCanvasCoords(e);
+
+            if (isErasing) { // This flag is only set if activeTool === 'erase'
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                return;
+            }
+            
+            if (overlayImage.dragging) {
+                overlayImage.x = x - overlayImage.offsetX;
+                overlayImage.y = y - overlayImage.offsetY;
+                redrawCanvas();
+            } else if (isDragging && activeTextIndex !== -1) {
+                const textObj = texts[activeTextIndex];
+                textObj.x = x - textObj.offsetX;
+                textObj.y = y - textObj.offsetY;
+                redrawCanvas();
+            } else if (isCropping) {
+                cropEnd = { x, y };
+                redrawCanvas();
+            }
+        }
+
+        function handleMouseUp() {
+            if (isErasing) {
+                isErasing = false;
+                ctx.restore(); // Restores globalCompositeOperation
+                currentImage.src = canvas.toDataURL();
+                currentImage.onload = () => { redrawCanvas(); };
+            }
+
+            if (overlayImage.dragging) {
+                overlayImage.dragging = false;
+            }
+            if (isDragging && activeTextIndex !== -1) {
+                texts[activeTextIndex].dragging = false;
+            } else if (isCropping) {
+                const finalRect = getCropRect();
+                if (finalRect.width > 0 && finalRect.height > 0) {
+                    cropRect = finalRect;
+                }
+            }
+            
+            isDragging = false;
+            isCropping = false;
+            
+            // Reset cursor based on active tool
+            if (activeTool === 'select') {
+                canvas.style.cursor = 'crosshair';
+            } else if (activeTool === 'erase') {
+                canvas.style.cursor = 'cell';
+            } else if (activeTool === 'stamp') {
+                canvas.style.cursor = 'crosshair';
+            }
+            
+            redrawCanvas();
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            return { x, y };
+        }
+
+        function cropImage(shape) {
+            if (!cropRect) { showModal("Please select an area to crop first."); return; }
+            
+            const scaleX = currentImage.width / canvas.width;
+            const scaleY = currentImage.height / canvas.height;
+            const sourceX = cropRect.x * scaleX;
+            const sourceY = cropRect.y * scaleY;
+            const sourceWidth = cropRect.width * scaleX;
+            const sourceHeight = cropRect.height * scaleY;
+
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = sourceWidth;
+            tempCanvas.height = sourceHeight;
+
+            if (shape === 'circle') {
+                tempCtx.beginPath();
+                tempCtx.arc(sourceWidth / 2, sourceHeight / 2, Math.min(sourceWidth, sourceHeight) / 2, 0, Math.PI * 2);
+                tempCtx.closePath();
+                tempCtx.clip();
+            }
+            
+            tempCtx.drawImage(currentImage, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, sourceWidth, sourceHeight);
+            currentImage.src = tempCanvas.toDataURL();
+            currentImage.onload = () => { cropRect = null; resetCanvasToImage(currentImage); };
+        }
+
+        function downloadImage() {
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
+
+            tempCtx.drawImage(currentImage, 0, 0, tempCanvas.width, tempCanvas.height);
+            
+            if (overlayImage.img) {
+                tempCtx.drawImage(overlayImage.img, overlayImage.x, overlayImage.y, overlayImage.width, overlayImage.height);
+            }
+
+            texts.forEach(textObj => {
+                if (textObj.text) {
+                    tempCtx.font = `${textObj.size}px "${textObj.font}"`;
+                    tempCtx.fillStyle = textObj.color;
+                    tempCtx.strokeStyle = 'black';
+                    tempCtx.lineWidth = 2;
+                    tempCtx.strokeText(textObj.text, textObj.x, textObj.y);
+                    tempCtx.fillText(textObj.text, textObj.x, textObj.y);
+                }
+            });
+
+            const link = document.createElement('a');
+            link.download = 'edited-image.png';
+            link.href = tempCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // --- STAMP DRAWING HELPERS ---
+
+        function drawStar(ctx, cx, cy, outerRadius, innerRadius, points) {
+            ctx.beginPath();
+            let rot = Math.PI / 2 * 3; // Start pointing up
+            let x, y, step = Math.PI / points;
+
+            ctx.moveTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+            for (let i = 0; i < points; i++) {
+                rot += step;
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawPentagram(ctx, cx, cy, outerRadius, innerRadius, points) {
+            ctx.beginPath();
+            let rot = Math.PI / 2; // Start pointing down
+            let x, y, step = Math.PI / points;
+
+            ctx.moveTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+            for (let i = 0; i < points; i++) {
+                rot += step;
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawPlusSign(ctx, cx, cy, size) {
+            const barWidth = size / 3;
+            // Vertical bar
+            ctx.fillRect(cx - barWidth / 2, cy - size / 2, barWidth, size);
+            // Horizontal bar
+            ctx.fillRect(cx - size / 2, cy - barWidth / 2, size, barWidth);
+        }
+
+        function drawLatinCross(ctx, cx, cy, size) {
+            const barWidth = size / 5; // Thinner bar
+            const verticalHeight = size;
+            const horizontalWidth = size * 0.7;
+            const crossPointY = cy - size * 0.1; // Position horizontal bar slightly up
+
+            // Vertical bar
+            ctx.fillRect(cx - barWidth / 2, cy - verticalHeight / 2, barWidth, verticalHeight);
+            // Horizontal bar
+            ctx.fillRect(cx - horizontalWidth / 2, crossPointY - barWidth / 2, horizontalWidth, barWidth);
+        }
+
+        function drawDiamond(ctx, cx, cy, size) {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - size / 2); // Top
+            ctx.lineTo(cx + size / 2, cy); // Right
+            ctx.lineTo(cx, cy + size / 2); // Bottom
+            ctx.lineTo(cx - size / 2, cy); // Left
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawHeart(ctx, cx, cy, size) {
+            // Heart shape centered at (cx, cy)
+            // We adjust 'y' to better center the heart visually
+            const d = size;
+            const yOffset = cy - d / 4;
+            ctx.beginPath();
+            ctx.moveTo(cx, yOffset);
+            ctx.bezierCurveTo(cx, yOffset - d / 2, cx - d / 2, yOffset - d / 2, cx - d / 2, yOffset);
+            ctx.bezierCurveTo(cx - d / 2, yOffset + d / 4, cx - d / 4, yOffset + d / 2.5, cx, yOffset + d);
+            ctx.bezierCurveTo(cx + d / 4, yOffset + d / 2.5, cx + d / 2, yOffset + d / 4, cx + d / 2, yOffset);
+            ctx.bezierCurveTo(cx + d / 2, yOffset - d / 2, cx, yOffset - d / 2, cx, yOffset);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function showModal(message) {
+            const existingModal = document.getElementById('custom-modal');
+            if(existingModal) { existingModal.remove(); }
+            const modalBackdrop = document.createElement('div');
+            modalBackdrop.id = 'custom-modal';
+            modalBackdrop.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            const modalContent = document.createElement('div');
+            modalContent.className = 'bg-white rounded-lg p-8 shadow-xl text-center';
+            const modalText = document.createElement('p');
+            modalText.textContent = message;
+            modalText.className = 'mb-4';
+            const closeButton = document.createElement('button');
+            closeButton.textContent = 'OK';
+            closeButton.className = 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg transition duration-300';
+            closeButton.onclick = () => { document.body.removeChild(modalBackdrop); };
+            modalContent.appendChild(modalText);
+            modalContent.appendChild(closeButton);
+            modalBackdrop.appendChild(modalContent);
+            document.body.appendChild(modalBackdrop);
+        }
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Michael Allen Ackerman - Writer, Publisher, Developer">
+    <title>Michael Allen Ackerman | MacKnight Publications</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #020c1b;
+            --card-bg: rgba(13, 25, 48, 0.92); /* Slightly darker for contrast */
+            --text-primary: #e6f1ff;
+            --text-secondary: #8892b0;
+            --accent: #64ffda;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: 'Rajdhani', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        #neural-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* --- 3D FLIP CONTAINER --- */
+        .card-container {
+            position: relative;
+            width: 90%;
+            max-width: 480px;
+            height: 620px; /* Slight height increase for the larger font */
+            z-index: 10;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card-container.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* --- SHARED FACE STYLES --- */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(100, 255, 218, 0.25);
+            border-radius: 20px;
+            box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 35px;
+            box-sizing: border-box;
+        }
+
+        .card-front { z-index: 2; }
+        .card-back { transform: rotateY(180deg); z-index: 1; }
+
+        /* --- NEW FONT & SHADING STYLES --- */
+        h1 {
+            color: var(--text-primary);
+            font-family: 'Cinzel Decorative', cursive; /* The New Font */
+            font-size: 2.4rem;
+            margin: 0;
+            text-align: center;
+            line-height: 1.2;
+            font-weight: 700;
+            
+            /* The 3D Shading Effect */
+            text-shadow: 
+                2px 2px 0px #020c1b,  /* Hard shadow for depth */
+                4px 4px 0px rgba(0,0,0,0.4), /* Soft shadow */
+                0 0 15px rgba(100, 255, 218, 0.2); /* Subtle Cyan Glow */
+            
+            letter-spacing: 1px;
+        }
+
+        h2 {
+            color: var(--accent);
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-top: 15px;
+            margin-bottom: 5px;
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(100, 255, 218, 0.4);
+        }
+
+        .roles {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .divider {
+            width: 60%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            margin-bottom: 30px;
+            opacity: 0.5;
+        }
+
+        /* BUTTONS */
+        .btn-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 15px 0;
+            text-decoration: none;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            font-size: 1rem;
+            background: rgba(100, 255, 218, 0.05);
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .btn i { margin-right: 12px; }
+
+        .btn:hover {
+            background: rgba(100, 255, 218, 0.15);
+            box-shadow: 0 0 25px rgba(100, 255, 218, 0.3);
+            transform: translateY(-2px);
+            border-color: #fff;
+        }
+
+        /* QR CODE STYLES */
+        #qrcode {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* --- MOBILE TWEAKS --- */
+        @media (max-width: 600px) {
+            .card-container { height: 600px; width: 85%; }
+            h1 { font-size: 1.8rem; } /* Slightly smaller for mobile fit */
+            .roles { font-size: 0.9rem; }
+            .btn { padding: 12px 0; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="neural-canvas"></canvas>
+
+    <div class="card-container" id="card">
+        
+        <div class="card-face card-front">
+            <h1>Michael Allen Ackerman</h1>
+            <h2>MacKnight Publications</h2>
+            <div class="roles">Freelance &bull; Consultant &bull; Full-Stack Dev</div>
+            
+            <div class="divider"></div>
+
+            <div class="btn-group">
+                <a href="mailto:michael@macknightpublications.org" class="btn">
+                    <i class="fas fa-envelope"></i> Email Me
+                </a>
+                <a href="https://macknightpublications.org/portfolio.html" target="_blank" class="btn">
+                    <i class="fas fa-globe"></i> View Portfolio
+                </a>
+                <button onclick="downloadVCard()" class="btn">
+                    <i class="fas fa-address-card"></i> Save to Contacts
+                </button>
+                <button onclick="flipCard()" class="btn" style="border-style: dashed; border-width: 1px; opacity: 0.9;">
+                    <i class="fas fa-qrcode"></i> Scan QR Code
+                </button>
+            </div>
+
+            <div style="margin-top: 30px; display: flex; gap: 25px; font-size: 1.6rem;">
+                <a href="#" style="color:var(--text-secondary); transition:0.3s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-secondary)'"><i class="fab fa-linkedin"></i></a>
+                <a href="#" style="color:var(--text-secondary); transition:0.3s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-secondary)'"><i class="fab fa-twitter"></i></a>
+                <a href="#" style="color:var(--text-secondary); transition:0.3s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-secondary)'"><i class="fab fa-instagram"></i></a>
+            </div>
+        </div>
+
+        <div class="card-face card-back">
+            <h2 style="margin-bottom: 20px;">Scan to Visit Portfolio</h2>
+            <div id="qrcode"></div>
+            <div class="roles" style="margin-top:15px; font-size: 0.9rem;">macknightpublications.org</div>
+            
+            <button onclick="flipCard()" class="btn" style="width: auto; padding: 10px 40px; margin-top: 25px;">
+                <i class="fas fa-undo"></i> Flip Back
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- CARD FLIP LOGIC --- */
+        function flipCard() {
+            document.getElementById('card').classList.toggle('flipped');
+        }
+
+        /* --- QR CODE GENERATION --- */
+        new QRCode(document.getElementById("qrcode"), {
+            text: "https://macknightpublications.org/portfolio.html",
+            width: 180,
+            height: 180,
+            colorDark : "#020c1b",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+
+        /* --- vCARD GENERATOR --- */
+        function downloadVCard() {
+            const vCardData = `BEGIN:VCARD
+VERSION:3.0
+FN:Michael Allen Ackerman
+N:Ackerman;Michael;Allen;;
+ORG:MacKnight Publications
+TITLE:Writer, Editor, Publisher, Full-Stack Developer
+EMAIL;type=INTERNET;type=WORK:michael@macknightpublications.org
+URL:https://macknightpublications.org/portfolio.html
+END:VCARD`;
+
+            const blob = new Blob([vCardData], { type: 'text/vcard' });
+            const url = URL.createObjectURL(blob);
+            const newLink = document.createElement('a');
+            newLink.download = "Michael_Ackerman.vcf";
+            newLink.href = url;
+            newLink.click();
+        }
+
+        /* --- INTERACTIVE NEURAL NETWORK --- */
+        const canvas = document.getElementById('neural-canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h, particles;
+
+        // Mouse tracking
+        let mouse = { x: null, y: null, radius: 150 };
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+        window.addEventListener('touchmove', (e) => {
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+        });
+
+        const config = {
+            particleColor: 'rgba(100, 255, 218, 0.7)',
+            lineColor: 'rgba(100, 255, 218,', 
+            particleAmount: window.innerWidth < 600 ? 35 : 80,
+            linkRadius: 120 
+        };
+
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * w;
+                this.y = Math.random() * h;
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 1.5;
+                this.size = Math.random() * 2 + 1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > w) this.vx *= -1;
+                if (this.y < 0 || this.y > h) this.vy *= -1;
+                
+                // Mouse interaction
+                if (mouse.x != null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx*dx + dy*dy);
+                    if (distance < mouse.radius) {
+                        if (mouse.x < this.x && this.x < w - 10) this.x += 2;
+                        if (mouse.x > this.x && this.x > 10) this.x -= 2;
+                        if (mouse.y < this.y && this.y < h - 10) this.y += 2;
+                        if (mouse.y > this.y && this.y > 10) this.y -= 2;
+                    }
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = config.particleColor;
+                ctx.fill();
+            }
+        }
+
+        function init() {
+            resize();
+            particles = [];
+            for (let i = 0; i < config.particleAmount; i++) particles.push(new Particle());
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, w, h);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                
+                // Connect particles to particles
+                for (let j = i; j < particles.length; j++) {
+                    let dx = particles[i].x - particles[j].x;
+                    let dy = particles[i].y - particles[j].y;
+                    let distance = Math.sqrt(dx*dx + dy*dy);
+                    if (distance < config.linkRadius) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = config.lineColor + (1 - distance/config.linkRadius) + ')';
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+
+                // Connect particles to Mouse
+                if (mouse.x != null) {
+                    let dx = particles[i].x - mouse.x;
+                    let dy = particles[i].y - mouse.y;
+                    let distance = Math.sqrt(dx*dx + dy*dy);
+                    if (distance < config.linkRadius) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = config.lineColor + (1 - distance/config.linkRadius) + ')';
+                        ctx.lineWidth = 0.8; 
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(mouse.x, mouse.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', init);
+        window.addEventListener('mouseout', () => { mouse.x = undefined; mouse.y = undefined; });
+        init();
+        animate();
+    </script>
+</body>
+</html>
